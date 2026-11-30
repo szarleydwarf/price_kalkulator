@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "margin-transport",
+      "description": "Margin 20% on cost + fixed transport, VAT 23%",
+      "input": {
+        "cost": "100.00",
+        "costIncludesVAT": false,
+        "vatRate": "23",
+        "profit": { "mode": "margin", "percent": "20" },
+        "items": [ { "name": "Transport", "kind": "fixed", "value": "10.00" } ],
+        "rounding": "none"
+      },
+      "expected": {
+        "totalCost": "110.00", "netPrice": "137.50", "vat": "31.63",
+        "grossPrice": "169.13", "fees": "0.00", "profit": "27.50",
+        "marginPercent": "20.00", "markupPercent": "25.00"
+      }
+    },
+    {
+      "id": "error-margin-fees-too-high",
+      "input": { "cost": "100.00", "costIncludesVAT": false, "vatRate": "23",
+                 "profit": { "mode": "margin", "percent": "90" },
+                 "items": [ { "name": "Allegro", "kind": "percentOfPrice", "value": "10" } ],
+                 "rounding": "none" },
+      "expectedError": "marginAndFeesTooHigh"
+    }
+  ]
+}
