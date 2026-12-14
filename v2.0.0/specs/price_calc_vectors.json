@@ -20,11 +20,201 @@
     },
     {
       "id": "error-margin-fees-too-high",
+      "description": "Margin 90% + 10% marketplace fee leaves nothing for cost -> impossible, must return an error",
       "input": { "cost": "100.00", "costIncludesVAT": false, "vatRate": "23",
                  "profit": { "mode": "margin", "percent": "90" },
                  "items": [ { "name": "Allegro", "kind": "percentOfPrice", "value": "10" } ],
                  "rounding": "none" },
       "expectedError": "marginAndFeesTooHigh"
+    },
+    {
+      "id": "no-vat-margin",
+      "description": "VAT 0%, margin 50%: net and gross are equal, profit is half the price",
+      "input": { "cost": "100.00", "costIncludesVAT": false, "vatRate": "0",
+                 "profit": { "mode": "margin", "percent": "50" },
+                 "items": [ ],
+                 "rounding": "none" 
+      },
+      "expected": {
+        "totalCost": "100.00", "netPrice": "200.00", "vat": "0.00",
+        "grossPrice": "200.00", "fees": "0.00", "profit": "100.00",
+        "marginPercent": "50.00", "markupPercent": "100.00"
+      }
+    },
+    {
+      "id": "markup-basic",
+      "description": "Markup 50%, VAT 23%, no extras: markup 50% equals margin 33.33%",
+      "input": { "cost": "100.00", "costIncludesVAT": false, "vatRate": "23",
+                 "profit": { "mode": "markup", "percent": "50" },
+                 "items": [ ],
+                 "rounding": "none" 
+      },
+      "expected": {
+        "totalCost": "100.00", "netPrice": "150.00", "vat": "34.50",
+        "grossPrice": "184.50", "fees": "0.00", "profit": "50.00",
+        "marginPercent": "33.33", "markupPercent": "50.00"
+      }
+    },
+    {
+      "id": "margin-price-fee",
+      "description": "Margin 20% + 10% fee on the gross selling price (marketplace): margin is kept after the fee",
+      "input": { "cost": "100.00", "costIncludesVAT": false, "vatRate": "23",
+                 "profit": { "mode": "margin", "percent": "20" },
+                 "items": [ { "name": "margin-price-fee", "kind": "percentOfPrice", "value": "10" } ],
+                 "rounding": "none" 
+      },
+      "expected": {
+        "totalCost": "100.00", "netPrice": "147.71", "vat": "33.97",
+        "grossPrice": "181.68", "fees": "18.17", "profit": "29.54",
+        "marginPercent": "20.00", "markupPercent": "29.54"
+      }
+    },
+    {
+      "id": "rounding-to99",
+      "description": "Markup 50%, gross 184.50 rounded up to 184.99, net/VAT/profit recomputed from the rounded gross",
+      "input": { "cost": "100.00", "costIncludesVAT": false, "vatRate": "23",
+                 "profit": { "mode": "markup", "percent": "50" },
+                 "items": [ ],
+                 "rounding": "to99" 
+      },
+      "expected": {
+        "totalCost": "100.00", "netPrice": "150.40", "vat": "34.59",
+        "grossPrice": "184.99", "fees": "0.00", "profit": "50.40",
+        "marginPercent": "33.51", "markupPercent": "50.40"
+      }
+    },
+    {
+      "id": "cost-includes-vat",
+      "description": "Cost 123.00 entered with VAT 23% included -> net cost 100.00, then margin 20%",
+      "input": { "cost": "123.00", "costIncludesVAT": true, "vatRate": "23",
+                 "profit": { "mode": "margin", "percent": "20" },
+                 "items": [ ],
+                 "rounding": "none" 
+      },
+      "expected": {
+        "totalCost": "100.00", "netPrice": "125.00", "vat": "28.75",
+        "grossPrice": "153.75", "fees": "0.00", "profit": "25.00",
+        "marginPercent": "20.00", "markupPercent": "25.00"
+      }
+    },
+    {
+      "id": "zero-cost",
+      "description": "Cost 0: everything is 0, margin/markup % are 0 (no divide-by-zero crash)",
+      "input": { "cost": "0.00", "costIncludesVAT": false, "vatRate": "23",
+                 "profit": { "mode": "margin", "percent": "20" },
+                 "items": [ ],
+                 "rounding": "none" 
+      },
+      "expected": {
+        "totalCost": "0.00", "netPrice": "0.00", "vat": "0.00",
+        "grossPrice": "0.00", "fees": "0.00", "profit": "0.00",
+        "marginPercent": "0.00", "markupPercent": "0.00"
+      }
+    },
+    {
+      "id": "margin-percent-of-cost",
+      "description": "Margin 20% + 2% of cost item (e.g. insurance): total cost 102.00",
+      "input": { "cost": "100.00", "costIncludesVAT": false, "vatRate": "23",
+                 "profit": { "mode": "margin", "percent": "20" },
+                 "items": [ { "name": "margin-percent-of-cost", "kind": "percentOfCost", "value": "2" } ],
+                 "rounding": "none" 
+      },
+      "expected": {
+        "totalCost": "102.00", "netPrice": "127.50", "vat": "29.33",
+        "grossPrice": "156.83", "fees": "0.00", "profit": "25.50",
+        "marginPercent": "20.00", "markupPercent": "25.00"
+      }
+    },
+    {
+      "id": "many-items",
+      "description": "Margin 20% with all item kinds together: transport 10, recycling 3.44, 2% of cost, 5% of price",
+      "input": { "cost": "100.00", "costIncludesVAT": false, "vatRate": "23",
+                 "profit": { "mode": "margin", "percent": "20" },
+                 "items": [ 
+                    { "name": "many-items-1", "kind": "fixed", "value": "10.00" }, 
+                    { "name": "many-items-2", "kind": "fixed", "value": "3.44" },
+                    { "name": "many-items-3", "kind": "percentOfCost", "value": "2.00" },
+                    { "name": "many-items-4", "kind": "percentOfPrice", "value": "5.00" }
+                ],
+                 "rounding": "none" 
+      },
+      "expected": {
+        "totalCost": "115.44", "netPrice": "156.32", "vat": "35.95",
+        "grossPrice": "192.27", "fees": "9.61", "profit": "31.27",
+        "marginPercent": "20.00", "markupPercent": "27.09"
+      }
+    },
+    {
+      "id": "markup-price-fee",
+      "description": "Markup 50% + 10% fee on the selling price: profit stays 50.00 after the fee",
+      "input": { "cost": "100.00", "costIncludesVAT": false, "vatRate": "23",
+                 "profit": { "mode": "markup", "percent": "50" },
+                 "items": [ 
+                    { "name": "markup-price-fee", "kind": "percentOfPrice", "value": "10.00" }
+                ],
+                 "rounding": "none" 
+      },
+      "expected": {
+        "totalCost": "100.00", "netPrice": "171.04", "vat": "39.34",
+        "grossPrice": "210.38", "fees": "21.04", "profit": "50.00",
+        "marginPercent": "29.23", "markupPercent": "50.00"
+      }
+    },
+    {
+      "id": "rounding-to10",
+      "description": "Markup 50%, gross 184.50 rounded up to the next 10 (190.00), rest recomputed",
+      "input": { "cost": "100.00", "costIncludesVAT": false, "vatRate": "23",
+                 "profit": { "mode": "markup", "percent": "50" },
+                 "items": [ ],
+                 "rounding": "to10" 
+      },
+      "expected": {
+        "totalCost": "100.00", "netPrice": "154.47", "vat": "35.53",
+        "grossPrice": "190.00", "fees": "0.00", "profit": "54.47",
+        "marginPercent": "35.26", "markupPercent": "54.47"
+      }
+    },
+    {
+      "id": "rounding-to100",
+      "description": "Markup 50%, gross 184.50 rounded up to the next 100 (200.00), rest recomputed",
+      "input": { "cost": "100.00", "costIncludesVAT": false, "vatRate": "23",
+                 "profit": { "mode": "markup", "percent": "50" },
+                 "items": [ ],
+                 "rounding": "to100" 
+      },
+      "expected": {
+        "totalCost": "100.00", "netPrice": "162.60", "vat": "37.40",
+        "grossPrice": "200.00", "fees": "0.00", "profit": "62.60",
+        "marginPercent": "38.50", "markupPercent": "62.60"
+      }
+    },
+    {
+      "id": "large-cost",
+      "description": "Very large cost 9999999.99, margin 20%: exact to the cent (no floating-point drift)",
+      "input": { "cost": "9999999.99", "costIncludesVAT": false, "vatRate": "23",
+                 "profit": { "mode": "margin", "percent": "20" },
+                 "items": [ ],
+                 "rounding": "none" 
+      },
+      "expected": {
+        "totalCost": "9999999.99", "netPrice": "12499999.98", "vat": "2875000.00",
+        "grossPrice": "15374999.98", "fees": "0.00", "profit": "2499999.99",
+        "marginPercent": "20.00", "markupPercent": "25.00"
+      }
+    },
+    {
+      "id": "zero-margin",
+      "description": "Margin 0%: sell at cost, only VAT added, profit 0.00",
+      "input": { "cost": "100.00", "costIncludesVAT": false, "vatRate": "23",
+                 "profit": { "mode": "margin", "percent": "0" },
+                 "items": [ ],
+                 "rounding": "none" 
+      },
+      "expected": {
+        "totalCost": "100.00", "netPrice": "100.00", "vat": "23.00",
+        "grossPrice": "123.00", "fees": "0.00", "profit": "0.00",
+        "marginPercent": "0.00", "markupPercent": "0.00"
+      }
     }
   ]
 }
