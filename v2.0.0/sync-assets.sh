@@ -3,7 +3,7 @@ set -e
 
 echo "🔄 Renaming and syncing assets..."
 
-IOS_DIR="ios/pricecalc/Assets.xcassets"
+IOS_DIR="ios/Poli Calc/Assets.xcassets"
 ANDROID_DIR="adr/app/src/main/res/drawable"
 
 mkdir -p "$IOS_DIR" "$ANDROID_DIR"
