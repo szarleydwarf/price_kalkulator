@@ -1,5 +1,5 @@
 //
-//  CostKnd.swift
+//  CostKind.swift
 //  Poli Calc
 //
 //  Created by Rad on 14/12/2026.
