@@ -2,17 +2,20 @@ import SwiftUI
 import Playgrounds
 
 struct ContentView: View {
+    @State private var path: NavigationPath = NavigationPath()
     
     var body: some View {
-        VStack {
+        NavStack(path: $path){
             VStack {
-                Text("Calculator Cen")
-                    .font(.title)
-            }
-            .background(.red)
-            .frame(width: .infinity)
+                VStack {
+                    Text("Calculator Cen")
+                        .font(.title)
+                }
+                .background(.red)
+                .frame(width: .infinity)
 
-            Spacer()
+                Spacer()
+            }
         }
     }
 }
