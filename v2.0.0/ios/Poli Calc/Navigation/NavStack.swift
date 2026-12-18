@@ -14,7 +14,7 @@ struct NavStack<Content: View>: View {
     var body: some View {
         NavigationStack(path: $path) {
             content()
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+//                .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }
 }
