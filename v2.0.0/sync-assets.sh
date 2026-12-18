@@ -1,5 +1,6 @@
 #!/bin/bash
 set -e
+cd "$(dirname "$0")"
 
 echo "🔄 Renaming and syncing assets..."
 
@@ -24,7 +25,18 @@ for f in assets/*.{png,jpg,jpeg}; do
     f="$newpath"
   fi
 
-  cp "$f" "$IOS_DIR/"
+  # iOS: each image needs its own imageset folder
+  imageset="$IOS_DIR/${newfilename%.*}.imageset"
+  mkdir -p "$imageset"
+  cp "$f" "$imageset/"
+  cat > "$imageset/Contents.json" <<EOF
+{
+  "images" : [ { "filename" : "$newfilename", "idiom" : "universal" } ],
+  "info" : { "author" : "xcode", "version" : 1 }
+}
+EOF
+
+  # Android
   cp "$f" "$ANDROID_DIR/"
 done
 
