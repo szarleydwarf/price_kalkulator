@@ -37,7 +37,7 @@ nonisolated extension Decimal {
                   locale: Locale(identifier: "en_US_POSIX"))
     }
     
-    static func number(_ text: String, _ locale: Locale = .current) -> Decimal? {
+    static func zeroIfEmpty(_ text: String, _ locale: Locale) -> Decimal? {
         text.isEmpty ? 0 : Decimal(userInput: text, locale: locale)
     }
     
