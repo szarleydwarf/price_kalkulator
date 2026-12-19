@@ -8,12 +8,7 @@
 import Foundation
 
 nonisolated extension Decimal {
-    func rounded(_ places: Int = 2, _ mode: NSDecimalNumber.RoundingMode = .plain) -> Decimal {
-        var value = self, result = Decimal()
-        NSDecimalRound(&result, &value, places, mode)
-        return result
-    }
-    
+   
     /// Reads a number typed by a person: "12,5", "12.5", "1 234,50". Returns nil if it isn't one.
     init?(userInput text: String, locale: Locale = .current) {
         let typed = text.filter { !$0.isWhitespace }
@@ -41,4 +36,15 @@ nonisolated extension Decimal {
         self.init(string: "\(whole.isEmpty ? "0" : whole).\(fraction.isEmpty ? "0" : fraction)",
                   locale: Locale(identifier: "en_US_POSIX"))
     }
+    
+    static func number(_ text: String, _ locale: Locale = .current) -> Decimal? {
+        text.isEmpty ? 0 : Decimal(userInput: text, locale: locale)
+    }
+    
+    func rounded(_ places: Int = 2, _ mode: NSDecimalNumber.RoundingMode = .plain) -> Decimal {
+        var value = self, result = Decimal()
+        NSDecimalRound(&result, &value, places, mode)
+        return result
+    }
+ 
 }
