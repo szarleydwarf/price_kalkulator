@@ -9,9 +9,17 @@
 import SwiftUI
 
 struct PriceCalculatorView: View {
-    @State private var draft = PriceDraft()
-    @FocusState private var isTyping: Bool
     @Environment(\.locale) private var locale
+
+    @State private var draft = PriceDraft()
+    @State private var draftCostItem = DraftCostItem()
+    @State private var isNaming = false
+    
+    @FocusState private var focus: Field?
+    
+    private enum Field: Hashable {
+        case cost, profit, vat, item(UUID)
+    }
 
     var body: some View {
         let result = draft.breakdown(locale: locale)
@@ -25,38 +33,68 @@ struct PriceCalculatorView: View {
                 }
                 LabeledContent("You earn", value: money(result?.profit))
             }
-            Section("Your costs") {
-                field("Cost", text: $draft.cost)
-                field("Transport", text: $draft.transport)
-                field("Recycling", text: $draft.recycling)
+            
+            Section("Your costs, without VAT") {
+                field(Text("Cost"), text: $draft.cost, focus: .cost)
+                ForEach($draft.items) { $item in
+                    field(Text(item.name), text: $item.value, focus: .item(item.id))
+                        .swipeActions {
+                            Button("Delete", role: .destructive) {
+                                withAnimation { draft.delete(item) }
+                            }
+                            Button("Rename") { startNaming(item) }
+                        }
+                }
+                Button("Add cost", systemImage: "plus") { startNaming(DraftCostItem()) }
+                if let deleted = draft.deletedItems.last {
+                    Button("Undo delete \(deleted.item.name)", systemImage: "arrow.uturn.backward") {
+                        withAnimation { draft.undoDelete() }
+                    }
+                }
             }
             Section("Added on top") {
-                field("Profit %", text: $draft.profitPercent)
-                field("VAT %", text: $draft.vatRate)
+                field(Text("Profit %"), text: $draft.profitPercent, focus: .profit)
+                field(Text("VAT %"), text: $draft.vatRate, focus: .vat)
             }
         }
         .navigationTitle("Price")
+        .alert("Name of the cost", isPresented: $isNaming) {
+            TextField("e.g. Packaging", text: $draftCostItem.name)
+            Button("Cancel", role: .cancel) {}
+            Button("Save") {
+                draft.save(draftCostItem)
+                focus = .item(draftCostItem.id)
+            }
+        }
         .scrollDismissesKeyboard(.interactively)
         .toolbar {
             ToolbarItemGroup(placement: .keyboard) {
                 Spacer()
-                Button("Done") { isTyping = false }
+                Button("Done") { focus = nil }
             }
         }
     }
 
-    private func field(_ title: LocalizedStringKey, text: Binding<String>) -> some View {
-        LabeledContent(title) {
-            TextField(title, text: text, prompt: Text(verbatim: "0"))
+    private func startNaming(_ item: DraftCostItem) {
+        draftCostItem = item
+        isNaming = true
+    }
+
+    private func field(_ title: Text, text: Binding<String>, focus field: Field) -> some View {
+        LabeledContent {
+            TextField(text: text, prompt: Text(verbatim: "0")) { title }
                 .keyboardType(.decimalPad)
                 .multilineTextAlignment(.trailing)
-                .focused($isTyping)
+                .focused($focus, equals: field)
+                .accessibilityLabel(title)
+        } label: {
+            title
         }
     }
 
     private func money(_ value: Decimal?) -> String {
         guard let value else { return "–" }
-        return value.formatted(.currency(code: locale.currency?.identifier ?? "EUR").locale(locale))
+        return value.formatted(.currency(code: locale.currency?.identifier ?? "GBP").locale(locale))
     }
 }
 
