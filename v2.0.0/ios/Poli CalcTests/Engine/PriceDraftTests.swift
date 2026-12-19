@@ -27,13 +27,71 @@ struct PriceDraftTests {
     }
 
     @Test func calculatesFromText() throws {
-        let draft = PriceDraft(cost: "100", vatRate: "23", transport: "10", recycling: "", profitPercent: "20")
+        let draft = PriceDraft(cost: "100", vatRate: "23",
+                               items: [DraftCostItem(name: "Transport", value: "7,50"),
+                                       DraftCostItem(name: "Packaging", value: "2,50"),
+                                       DraftCostItem(name: "Not filled in yet")],
+                               profitPercent: "20")
         let result = try #require(draft.breakdown(locale: Locale(identifier: "pl_PL")))
         #expect(result.grossPrice == Decimal(string: "162.36"))
         #expect(result.profit == 22)
     }
 
+    @Test func hasNoResultWhenAnItemIsNotANumber() {
+        let draft = PriceDraft(cost: "100", items: [DraftCostItem(name: "Transport", value: "abc")])
+        #expect(draft.breakdown() == nil)
+    }
+
+    @Test func savesNewAndRenamedItems() {
+        var draft = PriceDraft(items: [])
+        var item = DraftCostItem(name: " Packaging ", value: "5")
+        draft.save(item)
+        #expect(draft.items.map(\.name) == ["Packaging"])
+
+        item.name = "Box"
+        draft.save(item)
+        #expect(draft.items.map(\.name) == ["Box"])
+        #expect(draft.items.map(\.value) == ["5"])
+
+        item.name = "  "
+        draft.save(item)
+        #expect(draft.items.map(\.name) == ["Box"])
+    }
+
     @Test func hasNoResultWithoutCost() {
         #expect(PriceDraft().breakdown() == nil)
+    }
+    
+    @Test(arguments: [("en_GB", "1334"), ("pl_PL", "101.23")])
+    func readsItemsInTheGivenRegion(locale: String, totalCost: String) throws {
+        let draft = PriceDraft(cost: "100", items: [DraftCostItem(name: "Transport", value: "1,234")])
+        let result = try #require(draft.breakdown(locale: Locale(identifier: locale)))
+        #expect(result.totalCost == Decimal(string: totalCost))
+    }
+    
+    @Test func undoPutsDeletedItemsBackInOrder() {
+        let items = ["Transport", "Recycling", "Packaging"].map { DraftCostItem(name: $0, value: "5") }
+        var draft = PriceDraft(items: items)
+
+        draft.delete(items[0])
+        draft.delete(items[1])
+        #expect(draft.items == [items[2]])
+
+        draft.undoDelete()
+        #expect(draft.items == [items[1], items[2]])
+        draft.undoDelete()
+        #expect(draft.items == items)
+
+        draft.undoDelete()                  // nothing left to undo
+        #expect(draft.items == items)
+    }
+
+    @Test func undoStillWorksWhenTheListGotShorter() {
+        let items = ["Transport", "Recycling"].map { DraftCostItem(name: $0) }
+        var draft = PriceDraft(items: items)
+        draft.delete(items[1])
+        draft.items = []
+        draft.undoDelete()
+        #expect(draft.items == [items[1]])
     }
 }
