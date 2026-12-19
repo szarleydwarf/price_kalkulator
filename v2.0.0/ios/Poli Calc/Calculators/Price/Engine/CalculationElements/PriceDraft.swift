@@ -17,6 +17,18 @@ nonisolated struct PriceDraft: Equatable {
         DraftCostItem(name: String(localized: "Recycling"))
     ]
     var profitPercent = "20"
+    private(set) var deletedItems: [DeletedCostItem] = []
+    
+    mutating func delete(_ item: DraftCostItem) {
+        guard let index = items.firstIndex(where: { $0.id == item.id }) else { return }
+        deletedItems.append(DeletedCostItem(item: items.remove(at: index), index: index))
+    }
+    
+    /// Puts the last deleted item back where it was.
+    mutating func undoDelete() {
+        guard let last = deletedItems.popLast() else { return }
+        items.insert(last.item, at: min(last.index, items.count))
+    }
     
     mutating func save(_ item: DraftCostItem) {
         var item = item
@@ -33,14 +45,14 @@ nonisolated struct PriceDraft: Equatable {
     /// nil until every field can be read as a number.
     func breakdown(locale: Locale = .current) -> PriceBreakdown? {
         guard !cost.isEmpty,
-              let cost = Decimal.number(cost, locale),
-              let vatRate = Decimal.number(vatRate, locale),
-              let profitPercent = Decimal.number(profitPercent, locale)
+              let cost = Decimal.zeroIfEmpty(cost, locale),
+              let vatRate = Decimal.zeroIfEmpty(vatRate, locale),
+              let profitPercent = Decimal.zeroIfEmpty(profitPercent, locale)
         else { return nil }
         
         var costItems: [CostItem] = []
         for item in items {
-            guard let value = Decimal.number(item.value) else { return nil }
+            guard let value = Decimal.zeroIfEmpty(item.value, locale) else { return nil }
             costItems.append(CostItem(name: item.name, kind: .fixed, value: value))
         }
 
