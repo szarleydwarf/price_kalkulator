@@ -11,6 +11,9 @@ import SwiftUI
 struct PriceCalculatorView: View {
     @Environment(\.locale) private var locale
 
+    @State private var isShowingSetups = false
+    @State private var replaced: (before: PriceDraft, after: PriceDraft)?
+    
     @State private var draft = PriceDraft.stored()
     @State private var draftCostItem = DraftCostItem()
     @State private var isNaming = false
@@ -32,6 +35,12 @@ struct PriceCalculatorView: View {
                         .foregroundStyle(.primary)
                 }
                 LabeledContent("You earn", value: money(result?.profit))
+               
+                if let replaced, draft == replaced.after {
+                    Button("Undo", systemImage: "arrow.uturn.backward") {
+                        withAnimation { draft = replaced.before }
+                    }
+                }
             }
             
             Section("Your costs, without VAT") {
@@ -68,7 +77,18 @@ struct PriceCalculatorView: View {
             }
         }
         .scrollDismissesKeyboard(.interactively)
+        .sheet(isPresented: $isShowingSetups) {
+            PriceSetupsView(draft: draft) { replaceDraft(with: draft.using($0)) }
+        }
         .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Menu("More", systemImage: "ellipsis.circle") {
+                    Button("New calculation", systemImage: "square.and.pencil") {
+                        replaceDraft(with: PriceDraft())
+                    }
+                    Button("My setups", systemImage: "list.bullet") { isShowingSetups = true }
+                }
+            }
             ToolbarItemGroup(placement: .keyboard) {
                 Spacer()
                 Button("Done") { focus = nil }
@@ -76,6 +96,14 @@ struct PriceCalculatorView: View {
         }
     }
 
+    private func replaceDraft(with new: PriceDraft) {
+        focus = nil
+        withAnimation {
+            replaced = (before: draft, after: new)
+            draft = new
+        }
+    }
+    
     private func startNaming(_ item: DraftCostItem) {
         draftCostItem = item
         isNaming = true
