@@ -132,4 +132,16 @@ struct PriceDraftTests {
             #expect(PriceDraft.stored(in: defaults).vatRate == "23")
         }
     }
+    
+    @Test func typingIntoARemovedCostDoesNothing() {
+        let items = ["Transport", "Box"].map { DraftCostItem(name: $0, value: "5") }
+        var draft = PriceDraft(items: items)
+        draft[valueOf: items[0].id] = "7"
+        #expect(draft.items.map(\.value) == ["7", "5"])
+
+        draft.delete(items[1])
+        draft[valueOf: items[1].id] = "9"
+        #expect(draft[valueOf: items[1].id] == "")
+        #expect(draft.items.map(\.value) == ["7"])
+    }
 }

@@ -36,13 +36,14 @@ struct PriceSetupsView: View {
                         Text("Setup: \(list.number(of: setup))")
                     }
                 }
-                Section {
-                    Button("Save current setup", systemImage: "plus") {
-                        withAnimation { list.add(draft) }
+                if list.canAdd(draft) {
+                    Section {
+                        Button("Save current setup", systemImage: "plus") {
+                            withAnimation { list.add(draft) }
+                        }
+                    } footer: {
+                        Text("Up to \(PriceSetupList.limit) different setups. The product cost is not saved. Swipe left to delete.")
                     }
-                    .disabled(!list.canAdd(draft))
-                } footer: {
-                    Text("Up to \(PriceSetupList.limit) different setups. The product cost is not saved. Swipe left to delete.")
                 }
             }
             .navigationTitle("My setups")
