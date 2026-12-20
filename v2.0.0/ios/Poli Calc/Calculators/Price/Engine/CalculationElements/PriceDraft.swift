@@ -48,6 +48,11 @@ nonisolated struct PriceDraft: Equatable, Codable {
             items.append(item)
         }
     }
+    
+    /// Same product cost, everything else from the setup.
+    func using(_ setup: PriceSetup) -> PriceDraft {
+        PriceDraft(cost: cost, vatRate: setup.vatRate, items: setup.items, profitPercent: setup.profitPercent)
+    }
 
     /// nil until every field can be read as a number.
     func breakdown(locale: Locale = .current) -> PriceBreakdown? {
