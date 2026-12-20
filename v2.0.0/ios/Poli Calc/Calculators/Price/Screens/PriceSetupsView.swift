@@ -19,7 +19,7 @@ struct PriceSetupsView: View {
     var body: some View {
         NavigationStack {
             List {
-                ForEach(Array(list.setups.enumerated()), id: \.element.id) { index, setup in
+                ForEach(list.setups) { setup in
                     Section {
                         Button {
                             onPick(setup)
@@ -33,7 +33,7 @@ struct PriceSetupsView: View {
                             }
                         }
                     } header: {
-                        Text("\(index)")
+                        Text("Setup: \(list.number(of: setup))")
                     }
                 }
                 Section {
@@ -61,8 +61,8 @@ struct PriceSetupsView: View {
         let changes = setup.changes()
         return VStack(alignment: .leading, spacing: 6) {
             if changes.isEmpty { Text("Standard setup") }
-            ForEach(Array(changes.enumerated()), id: \.offset) { _, change in
-                label(change)
+            ForEach(changes.indices, id: \.self) { index in
+                label(changes[index])
             }
         }
         .foregroundStyle(Color.primary)

@@ -15,9 +15,15 @@ nonisolated struct PriceSetupList: Equatable, Codable {
 
     private(set) var setups: [PriceSetup] = []
 
-    /// false when the list is full or already has the same setup.
+    func number(of setup: PriceSetup) -> Int {
+        (setups.firstIndex { $0.id == setup.id } ?? 0) + 1
+    }
+    
+    /// false when the list is full, or the setup is the standard one or already saved.
     func canAdd(_ draft: PriceDraft) -> Bool {
-        setups.count < Self.limit && !setups.contains { $0.changes(from: draft).isEmpty }
+        setups.count < Self.limit
+            && !PriceSetup(draft).changes().isEmpty
+            && !setups.contains { $0.changes(from: draft).isEmpty }
     }
 
     mutating func add(_ draft: PriceDraft) {

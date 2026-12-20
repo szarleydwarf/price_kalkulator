@@ -45,8 +45,8 @@ struct PriceCalculatorView: View {
             
             Section("Your costs, without VAT") {
                 field(Text("Cost"), text: $draft.cost, focus: .cost)
-                ForEach($draft.items) { $item in
-                    field(Text(item.name), text: $item.value, focus: .item(item.id))
+                ForEach(draft.items) { item in
+                    field(Text(item.name), text: $draft[valueOf: item.id], focus: .item(item.id))
                         .swipeActions {
                             Button("Delete", role: .destructive) {
                                 withAnimation { draft.delete(item) }
@@ -67,7 +67,7 @@ struct PriceCalculatorView: View {
             }
         }
         .navigationTitle("Price")
-        .onChange(of: draft) { _, newValue in draft.store() }
+        .onChange(of: draft) { draft.store() }
         .alert("Name of the cost", isPresented: $isNaming) {
             TextField("e.g. Packaging", text: $draftCostItem.name)
             Button("Cancel", role: .cancel) {}

@@ -26,6 +26,15 @@ nonisolated struct PriceDraft: Equatable, Codable {
         case cost, vatRate, items, profitPercent
     }
     
+    /// The typed value of one cost, found by id. Safe when that cost is already gone.
+    subscript(valueOf id: DraftCostItem.ID) -> String {
+        get { items.first { $0.id == id }?.value ?? "" }
+        set {
+            guard let index = items.firstIndex(where: { $0.id == id }) else { return }
+            items[index].value = newValue
+        }
+    }
+    
     mutating func delete(_ item: DraftCostItem) {
         guard let index = items.firstIndex(where: { $0.id == item.id }) else { return }
         deletedItems.append(DeletedCostItem(item: items.remove(at: index), index: index))
