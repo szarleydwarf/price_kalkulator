@@ -94,4 +94,42 @@ struct PriceDraftTests {
         draft.undoDelete()
         #expect(draft.items == [items[1]])
     }
+    
+    private func withDefaults(_ test: (UserDefaults) throws -> Void) throws {
+        let name = UUID().uuidString
+        let defaults = try #require(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        try test(defaults)
+    }
+
+    @Test func remembersWhatWasTyped() throws {
+        try withDefaults { defaults in
+            let draft = PriceDraft(cost: "12,5", vatRate: "8",
+                                   items: [DraftCostItem(name: "Box", value: "3")],
+                                   profitPercent: "35")
+            draft.store(in: defaults)
+            #expect(PriceDraft.stored(in: defaults) == draft)      // ids included
+        }
+    }
+
+    @Test func forgetsDeletedItems() throws {
+        try withDefaults { defaults in
+            let items = ["Transport", "Box"].map { DraftCostItem(name: $0) }
+            var draft = PriceDraft(items: items)
+            draft.delete(items[0])
+            draft.store(in: defaults)
+
+            let stored = PriceDraft.stored(in: defaults)
+            #expect(stored.items == [items[1]])
+            #expect(stored.deletedItems.isEmpty)
+        }
+    }
+
+    @Test func startsFreshWhenNothingReadableIsStored() throws {
+        try withDefaults { defaults in
+            #expect(PriceDraft.stored(in: defaults).vatRate == "23")
+            defaults.set(Data("broken".utf8), forKey: "profit.draft")
+            #expect(PriceDraft.stored(in: defaults).vatRate == "23")
+        }
+    }
 }
