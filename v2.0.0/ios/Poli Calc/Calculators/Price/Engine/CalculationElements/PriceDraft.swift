@@ -9,7 +9,9 @@
 import Foundation
 
 /// What the user has typed so far, still as text.
-nonisolated struct PriceDraft: Equatable {
+nonisolated struct PriceDraft: Equatable, Codable {
+    private static let storageKey = "profit.draft"
+
     var cost = ""
     var vatRate = "23"
     var items = [
@@ -18,6 +20,11 @@ nonisolated struct PriceDraft: Equatable {
     ]
     var profitPercent = "20"
     private(set) var deletedItems: [DeletedCostItem] = []
+    
+    /// `deletedItems` is left out on purpose: undo is only for the current session.
+    nonisolated private enum CodingKeys: String, CodingKey {
+        case cost, vatRate, items, profitPercent
+    }
     
     mutating func delete(_ item: DraftCostItem) {
         guard let index = items.firstIndex(where: { $0.id == item.id }) else { return }
@@ -66,5 +73,19 @@ nonisolated struct PriceDraft: Equatable {
             rounding: .none
         )
         return try? input.breakdown()
+    }
+
+    // MARK: STORAGE
+    /// The draft from last time, or a fresh one if there is none or it can't be read.
+    static func stored(in defaults: UserDefaults = .standard) -> PriceDraft {
+        guard let data = defaults.data(forKey: storageKey),
+              let draft = try? JSONDecoder().decode(PriceDraft.self, from: data)
+        else { return PriceDraft() }
+        return draft
+    }
+
+    func store(in defaults: UserDefaults = .standard) {
+        guard let data = try? JSONEncoder().encode(self) else { return }
+        defaults.set(data, forKey: Self.storageKey)
     }
 }

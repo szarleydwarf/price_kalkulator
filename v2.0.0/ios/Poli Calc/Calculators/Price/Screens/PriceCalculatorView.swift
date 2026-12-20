@@ -11,7 +11,7 @@ import SwiftUI
 struct PriceCalculatorView: View {
     @Environment(\.locale) private var locale
 
-    @State private var draft = PriceDraft()
+    @State private var draft = PriceDraft.stored()
     @State private var draftCostItem = DraftCostItem()
     @State private var isNaming = false
     
@@ -58,6 +58,7 @@ struct PriceCalculatorView: View {
             }
         }
         .navigationTitle("Price")
+        .onChange(of: draft) { _, newValue in draft.store() }
         .alert("Name of the cost", isPresented: $isNaming) {
             TextField("e.g. Packaging", text: $draftCostItem.name)
             Button("Cancel", role: .cancel) {}

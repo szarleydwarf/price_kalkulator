@@ -7,8 +7,8 @@
 
 import Foundation
 
-nonisolated struct DraftCostItem: Identifiable, Equatable {
-    let id = UUID()
+nonisolated struct DraftCostItem: Identifiable, Equatable, Codable {
+    private(set) var id = UUID()
     var name: String = ""
     var value: String = ""
 }
