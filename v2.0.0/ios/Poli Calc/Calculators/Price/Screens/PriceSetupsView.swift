@@ -19,6 +19,16 @@ struct PriceSetupsView: View {
     var body: some View {
         NavigationStack {
             List {
+                Section {
+                    if list.canAdd(draft) {
+                        Button("Save current setup", systemImage: "plus") {
+                            withAnimation { list.add(draft) }
+                        }
+                    }
+                } footer: {
+                    Text("Up to \(PriceSetupList.limit) different setups. The product cost is not saved. Swipe left to delete.")
+                }
+                
                 ForEach(list.setups) { setup in
                     Section {
                         Button {
@@ -34,15 +44,6 @@ struct PriceSetupsView: View {
                         }
                     } header: {
                         Text("Setup: \(list.number(of: setup))")
-                    }
-                }
-                if list.canAdd(draft) {
-                    Section {
-                        Button("Save current setup", systemImage: "plus") {
-                            withAnimation { list.add(draft) }
-                        }
-                    } footer: {
-                        Text("Up to \(PriceSetupList.limit) different setups. The product cost is not saved. Swipe left to delete.")
                     }
                 }
             }

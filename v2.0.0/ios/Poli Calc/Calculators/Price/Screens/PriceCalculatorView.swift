@@ -9,6 +9,8 @@
 import SwiftUI
 
 struct PriceCalculatorView: View {
+    @AppStorage(SettingsKey.currency) private var currency = AppCurrency.automatic
+    
     @Environment(\.locale) private var locale
 
     @State private var isShowingSetups = false
@@ -17,6 +19,7 @@ struct PriceCalculatorView: View {
     @State private var draft = PriceDraft.stored()
     @State private var draftCostItem = DraftCostItem()
     @State private var isNaming = false
+    @State private var isShowingSettings = false
     
     @FocusState private var focus: Field?
     
@@ -28,6 +31,14 @@ struct PriceCalculatorView: View {
         let result = draft.breakdown(locale: locale)
 
         Form {
+            HStack {
+                Text("Current currency: ")
+                Spacer()
+                Text("\(currency.code(in: locale))")
+                    .bold()
+            }
+            .font(.headline)
+            
             Section {
                 LabeledContent("Selling price") {
                     Text(money(result?.grossPrice))
@@ -77,9 +88,8 @@ struct PriceCalculatorView: View {
             }
         }
         .scrollDismissesKeyboard(.interactively)
-        .sheet(isPresented: $isShowingSetups) {
-            PriceSetupsView(draft: draft) { replaceDraft(with: draft.using($0)) }
-        }
+        .sheet(isPresented: $isShowingSetups) { PriceSetupsView(draft: draft) { replaceDraft(with: draft.using($0)) } }
+        .sheet(isPresented: $isShowingSettings) { GeneralSettingsView() }
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Menu("More", systemImage: "ellipsis.circle") {
@@ -87,6 +97,7 @@ struct PriceCalculatorView: View {
                         replaceDraft(with: PriceDraft())
                     }
                     Button("My setups", systemImage: "list.bullet") { isShowingSetups = true }
+                    Button("Settings", systemImage: "gear") { isShowingSettings = true }
                 }
             }
             ToolbarItemGroup(placement: .keyboard) {
@@ -123,7 +134,7 @@ struct PriceCalculatorView: View {
 
     private func money(_ value: Decimal?) -> String {
         guard let value else { return "–" }
-        return value.formatted(.currency(code: locale.currency?.identifier ?? "GBP").locale(locale))
+        return value.formatted(.currency(code: currency.code(in: locale)).locale(locale))
     }
 }
 
