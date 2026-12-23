@@ -8,7 +8,6 @@
 
 /// Every app-wide setting's storage key, in one place. `general.*` = whole app.
 nonisolated enum SettingsKey {
-    static let isAdvanced = "general.isAdvanced"
     static let currency = "general.currency"
     static let appearance = "general.appearance"
 }

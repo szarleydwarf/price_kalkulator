@@ -19,33 +19,37 @@ struct PriceCalculatorView: View {
     @State private var draft = PriceDraft.stored()
     @State private var draftCostItem = DraftCostItem()
     @State private var isNaming = false
-    @State private var isShowingSettings = false
+    @State private var isShowingCalculatorSettings = false
     
     @FocusState private var focus: Field?
     
     private enum Field: Hashable {
         case cost, profit, vat, item(UUID)
     }
+    
+    private var currencyCode: String {
+        return currency.code(in: locale)
+    }
 
     var body: some View {
         let result = draft.breakdown(locale: locale)
 
         Form {
-            HStack {
-                Text("Current currency: ")
-                Spacer()
-                Text("\(currency.code(in: locale))")
-                    .bold()
-            }
-            .font(.headline)
-            
             Section {
-                LabeledContent("Selling price") {
-                    Text(money(result?.grossPrice))
-                        .font(.title.bold())
-                        .foregroundStyle(.primary)
-                }
-                LabeledContent("You earn", value: money(result?.profit))
+                PriceCalculatorLabel(
+                    icon: "tag",
+                    labelText: "Selling price",
+                    currencyCode: currencyCode,
+                    amount: amount(result?.grossPrice),
+                    amountFont: .title.bold()
+                )
+
+                PriceCalculatorLabel(
+                    icon: "banknote",
+                    labelText: "You earn",
+                    currencyCode: currencyCode,
+                    amount: amount(result?.profit)
+                )
                
                 if let replaced, draft == replaced.after {
                     Button("Undo", systemImage: "arrow.uturn.backward") {
@@ -89,7 +93,7 @@ struct PriceCalculatorView: View {
         }
         .scrollDismissesKeyboard(.interactively)
         .sheet(isPresented: $isShowingSetups) { PriceSetupsView(draft: draft) { replaceDraft(with: draft.using($0)) } }
-        .sheet(isPresented: $isShowingSettings) { GeneralSettingsView() }
+        .sheet(isPresented: $isShowingCalculatorSettings) { PriceCalcSettingsView() }
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Menu("More", systemImage: "ellipsis.circle") {
@@ -97,7 +101,7 @@ struct PriceCalculatorView: View {
                         replaceDraft(with: PriceDraft())
                     }
                     Button("My setups", systemImage: "list.bullet") { isShowingSetups = true }
-                    Button("Settings", systemImage: "gear") { isShowingSettings = true }
+                    Button("Price Calc Settings", systemImage: "gearshape.2") { isShowingCalculatorSettings = true }
                 }
             }
             ToolbarItemGroup(placement: .keyboard) {
@@ -132,9 +136,9 @@ struct PriceCalculatorView: View {
         }
     }
 
-    private func money(_ value: Decimal?) -> String {
+    private func amount(_ value: Decimal?) -> String {
         guard let value else { return "–" }
-        return value.formatted(.currency(code: currency.code(in: locale)).locale(locale))
+        return value.formatted(.number.precision(.fractionLength(2)).locale(locale))
     }
 }
 
